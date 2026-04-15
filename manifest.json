@@ -1,0 +1,21 @@
+{
+  "short_name": "ProPiyano",
+  "name": "Pro Piyano Workstation - Fatih Aksakal",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3248/3248555.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3248/3248555.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#6366f1",
+  "background_color": "#f5f7fa",
+  "orientation": "landscape"
+}

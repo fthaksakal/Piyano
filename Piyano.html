@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Piyano</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Piyano">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3248/3248555.png">
+
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --accent-color: #6366f1;
+            --text-color: #1e293b;
+            --panel-border: rgba(0, 0, 0, 0.08);
+            --key-shadow: 0 4px 0 #ddd;
+            --input-bg: rgba(255, 255, 255, 0.4);
+        }
+        [data-theme="dark"] {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass-bg: rgba(15, 23, 42, 0.85);
+            --accent-color: #818cf8;
+            --text-color: #f8fafc;
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --key-shadow: 0 4px 0 #000;
+            --input-bg: rgba(255, 255, 255, 0.05);
+        }
+        [data-theme="forest"] {
+            --bg-gradient: linear-gradient(135deg, #112d1a 0%, #064e3b 100%);
+            --glass-bg: rgba(6, 78, 59, 0.85);
+            --accent-color: #4ade80;
+            --text-color: #ecfdf5;
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --key-shadow: 0 4px 0 #022c22;
+            --input-bg: rgba(0, 0, 0, 0.2);
+        }
+        [data-theme="sakura"] {
+            --bg-gradient: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --accent-color: #fb7185;
+            --text-color: #881337;
+            --panel-border: rgba(251, 113, 133, 0.2);
+            --key-shadow: 0 4px 0 #fecdd3;
+            --input-bg: rgba(251, 113, 133, 0.1);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        html, body {
+            font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; background: var(--bg-gradient); color: var(--text-color);
+            overflow: hidden; touch-action: none; user-select: none; position: fixed; width: 100%; height: 100%;
+        }
+
+        #game-container {
+            background: var(--glass-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            padding: 30px; border-radius: 35px; border: 1px solid var(--panel-border);
+            box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.25); width: 94%; max-width: 950px; position: relative;
+        }
+
+        #top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding: 0 10px; }
+
+        #song-selector {
+            background: var(--input-bg); border: 1px solid var(--panel-border); color: var(--text-color);
+            padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 0.8rem; outline: none;
+        }
+
+        #note-flow-area {
+            width: 100%; height: 85px; background: rgba(0, 0, 0, 0.04); border-radius: 22px; 
+            margin-bottom: 25px; display: flex; align-items: center; padding: 0 25px; gap: 12px; overflow-x: hidden;
+            border: 1px solid var(--panel-border); scroll-behavior: smooth;
+        }
+
+        .flow-note {
+            min-width: 75px; height: 50px; background: rgba(255, 255, 255, 0.4);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 0.95rem; color: var(--text-color); opacity: 1; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); flex-shrink: 0;
+        }
+        .flow-note.active { opacity: 1; transform: scale(1.15); background: var(--accent-color); color: white; box-shadow: 0 10px 20px -5px var(--accent-color); z-index: 2; }
+        .flow-note.passed { opacity: 0.15; transform: scale(0.9); filter: grayscale(1); }
+
+        #scroll-control-container { margin: 10px 0 20px 0; text-align: center; }
+        #octave-slider { -webkit-appearance: none; width: 65%; height: 8px; background: var(--panel-border); border-radius: 10px; outline: none; cursor: pointer; }
+        #octave-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 60px; height: 16px; background: var(--accent-color); border-radius: 20px; }
+
+        #piano-viewport { width: 100%; overflow: hidden; border-radius: 18px; position: relative; max-width: 864px; margin: 0 auto; }
+        #piano-wrapper { display: flex; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); width: fit-content; padding: 10px 0 30px 0; }
+
+        .key {
+            width: 72px; height: 210px; background: #fff; border: 1px solid rgba(0,0,0,0.05);
+            border-radius: 0 0 15px 15px; display: flex; align-items: flex-end; justify-content: center;
+            cursor: pointer; position: relative; box-shadow: var(--key-shadow); flex-shrink: 0;
+        }
+        .key span { margin-bottom: 20px; color: #94a3b8; font-size: 0.8rem; font-weight: 900; opacity: 0.8; text-align: center; }
+        .key.black {
+            width: 44px; height: 130px; background: #1e293b; margin-left: -22px; margin-right: -22px;
+            z-index: 2; border: none; box-shadow: 0 6px 0 #000;
+        }
+        .key.active { transform: translateY(6px); box-shadow: none !important; filter: brightness(0.96); }
+        .key.correct { background: #10b981 !important; border-color: #10b981; }
+        .key.wrong { background: #ef4444 !important; border-color: #ef4444; }
+
+        .btn-group { display: flex; gap: 10px; align-items: center; }
+        #start-game-btn { background: var(--accent-color); color: white; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
+        #play-record-btn { background: rgba(0,0,0,0.05); color: var(--text-color); border: 1px solid var(--panel-border); padding: 10px 16px; border-radius: 12px; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
+        #play-record-btn.playing { background: #ef4444; color: white; }
+
+        #settings-panel { position: absolute; top: 90px; right: 30px; background: var(--glass-bg); backdrop-filter: blur(35px); padding: 25px; border-radius: 22px; display: none; flex-direction: column; gap: 15px; z-index: 100; border: 1px solid var(--panel-border); min-width: 200px; }
+        .developer-tag { margin-top: 10px; font-size: 0.75rem; font-weight: 700; font-style: italic; opacity: 0.8; border-top: 1px solid var(--panel-border); padding-top: 15px; text-align: center; color: var(--accent-color); font-family: 'Georgia', serif; }
+
+        #easter-egg-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: var(--glass-bg); padding: 40px; border-radius: 30px;
+            border: 2px solid var(--accent-color); text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3); transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #easter-egg-modal.show { display: flex; }
+        #easter-egg-modal.show .modal-content { transform: scale(1); }
+        .modal-text { font-size: 1.4rem; font-weight: 900; color: var(--text-color); line-height: 1.5; }
+    </style>
+</head>
+<body onclick="resetEasterEggGlobal()">
+
+    <div id="game-container" onclick="resetEasterEggGlobal()">
+        <div id="top-bar">
+            <div id="score-display" style="font-weight: 900; opacity: 0.6;">PUAN: 0</div>
+            <select id="song-selector">
+                <option value="">-- ŞARKI SEÇ --</option>
+                <option value="fikrimin_ince_gulu">Fikrimin İnce Gülü</option>
+                <option value="aski_memnu">Aşk-ı Memnu</option>
+                <option value="yasasin_okulumuz">Yaşasın Okulumuz</option>
+                <option value="harry_potter">Harry Potter</option>
+            </select>
+            <div class="btn-group">
+                <button id="start-game-btn" style="display:none;">Çalmaya Başla</button>
+                <button id="play-record-btn">▶ OYNAT</button>
+                <span id="settings-btn" style="cursor:pointer; font-size: 1.5rem; opacity: 0.7;">⚙️</span>
+            </div>
+        </div>
+
+        <div id="settings-panel" onclick="event.stopPropagation()">
+            <label style="font-size:0.7rem; font-weight:900; opacity:0.5; text-transform:uppercase;">Ses Seviyesi</label>
+            <input type="range" id="volume-control" min="0" max="1" step="0.1" value="0.5" style="accent-color: var(--accent-color);">
+            <label style="font-size:0.7rem; font-weight:900; opacity:0.5; text-transform:uppercase;">Tema</label>
+            <select id="theme-selector" style="background: var(--input-bg); border: 1px solid var(--panel-border); color: var(--text-color); padding: 5px; border-radius: 8px;">
+                <option value="default">Aydınlık</option>
+                <option value="dark">Midnight Blue</option>
+                <option value="forest">Emerald Forest</option>
+                <option value="sakura">Sweet Sakura</option>
+            </select>
+            <div class="developer-tag">Geliştirici : Fatih Aksakal</div>
+        </div>
+
+        <div id="note-flow-area">
+            <div id="placeholder-text" style="width:100%; text-align:center; opacity:0.3; font-weight:900;">BİR ŞARKI SEÇİN</div>
+        </div>
+
+        <div id="scroll-control-container">
+            <input type="range" id="octave-slider" min="0" max="100" value="50">
+        </div>
+
+        <div id="piano-viewport">
+            <div id="piano-wrapper"></div>
+        </div>
+    </div>
+
+    <div id="easter-egg-modal" onclick="closeEasterEgg()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-text">🌸 Seni çok seviyorum <br>aşk bahçemin minik serçesi 🌸</div>
+        </div>
+    </div>
+
+    <script>
+        const notes36 = [
+            "do0", "do0_diyez", "re0", "re0_diyez", "mi0", "fa0", "fa0_diyez", "sol0", "sol0_diyez", "la0", "la0_diyez", "si0",
+            "do", "do_diyez", "re", "re_diyez", "mi", "fa", "fa_diyez", "sol", "sol_diyez", "la", "la_diyez", "si",
+            "do2", "do2_diyez", "re2", "re2_diyez", "mi2", "fa2", "fa2_diyez", "sol2", "sol2_diyez", "la2", "la2_diyez", "si2"
+        ];
+
+        function formatNoteDisplay(n) {
+            let name = n.replace('_diyez', '#').replace(/[0-9]/g, '');
+            name = name.charAt(0).toUpperCase() + name.slice(1);
+            if (n.endsWith('0')) return name + "-1";
+            if (n.endsWith('2')) return name + "+1";
+            return name;
+        }
+
+        function getNoteFile(noteName) {
+            const index = notes36.indexOf(noteName);
+            return (index !== -1) ? (index + 28) : 28;
+        }
+
+        const songs = {
+            fikrimin_ince_gulu: ["re", "mi", "fa", "mi", "re", "mi", "fa", "mi", "mi", "re", "do", "si0", "la0", "sol0", "la0", "si0", "sol0", "la0", "sol0", "fa0", "fa0", "mi0", "mi0", "re", "mi", "mi", "mi", "re", "mi", "fa", "mi", "re", "mi", "fa", "fa", "mi", "re", "re", "do", "do", "si0", "do", "si0", "do", "do", "si0", "la0", "la0", "sol0", "la0", "si0", "la0", "sol0", "fa0", "mi0", "re0", "fa", "fa", "fa", "mi", "re", "sol", "fa", "fa", "mi", "mi"],
+            aski_memnu: ["la", "mi2", "re2", "mi2", "re2", "mi2", "re2", "do2", "si", "do2", "re2", "la", "mi2", "sol2", "re2", "mi2", "re2", "mi2", "re2", "do2", "si", "do2", "re2", "do2", "re2", "do2", "si", "la", "si", "do2", "si", "la", "sol", "la", "si", "la", "sol", "fa"],
+            yasasin_okulumuz: ["do", "do", "sol", "sol", "la", "la", "sol", "fa", "fa", "mi", "mi", "re", "re", "do"],
+            harry_potter: ["si0", "mi", "sol", "fa_diyez", "mi", "si", "la", "fa_diyez", "mi", "sol", "fa_diyez", "re_diyez", "fa0", "si0", "si0", "mi", "sol", "fa_diyez", "mi", "si", "re2", "do2_diyez", "do2", "sol_diyez", "do2", "si", "la_diyez", "si", "sol", "mi", "sol", "si", "sol", "si", "sol", "do2", "si", "do2", "si", "sol", "fa_diyez", "la_diyez", "si", "sol", "fa_diyez", "la_diyez", "si", "la_diyez", "si", "mi2", "si", "sol", "si", "sol", "si", "sol", "re2", "do2_diyez", "re2", "do2_diyez", "do2", "sol_diyez", "do2", "sol_diyez", "si", "la_diyez", "si", "sol", "mi", "sol", "si", "mi2"]
+        };
+
+        let currentSong = [], noteIndex = 0, score = 0, globalVolume = 0.5, gameActive = false;
+        let recordedSession = [], activeTimers = [], isPlayingRecord = false;
+        let isMouseDown = false, lastPlayedNote = null;
+        let settingsClickCount = 0;
+
+        const wrapper = document.getElementById('piano-wrapper');
+        const viewport = document.getElementById('piano-viewport');
+        const flowArea = document.getElementById('note-flow-area');
+        const slider = document.getElementById('octave-slider');
+        const playRecordBtn = document.getElementById('play-record-btn');
+
+        notes36.forEach(note => {
+            const div = document.createElement('div');
+            const isBlack = note.includes('_diyez');
+            div.className = `key ${isBlack ? 'black' : ''}`;
+            div.dataset.note = note;
+            div.innerHTML = `<span>${formatNoteDisplay(note)}</span>`;
+            wrapper.appendChild(div);
+            div.addEventListener('pointerdown', (e) => { e.preventDefault(); isMouseDown = true; lastPlayedNote = null; triggerNote(note, div); });
+            div.addEventListener('pointerenter', () => { if(isMouseDown) triggerNote(note, div); });
+        });
+
+        window.addEventListener('pointerup', () => { isMouseDown = false; lastPlayedNote = null; });
+        document.addEventListener('touchmove', (e) => { if (e.target.id !== 'octave-slider') e.preventDefault(); }, { passive: false });
+
+        function updateScroll() {
+            const maxScroll = wrapper.offsetWidth - viewport.offsetWidth;
+            const scrollPos = (slider.value / 100) * maxScroll;
+            wrapper.style.transform = `translateX(-${scrollPos}px)`;
+        }
+        slider.addEventListener('input', updateScroll);
+
+        function focusOptimalRange(song) {
+            if (!song || song.length === 0) return;
+            const usedIndices = song.map(n => notes36.indexOf(n)).filter(idx => idx !== -1);
+            if (usedIndices.length > 0) {
+                const minIdx = Math.min(...usedIndices);
+                const maxIdx = Math.max(...usedIndices);
+                const targetKey = wrapper.children[minIdx];
+                if (!targetKey) return;
+                const maxScroll = wrapper.offsetWidth - viewport.offsetWidth;
+                let targetLeftPx = targetKey.offsetLeft;
+                const lastKey = wrapper.children[maxIdx];
+                const songRangePx = (lastKey.offsetLeft + lastKey.offsetWidth) - targetLeftPx;
+                let finalScrollPx = (songRangePx <= viewport.offsetWidth) ? targetLeftPx : targetLeftPx + (songRangePx / 2) - (viewport.offsetWidth / 2);
+                slider.value = Math.max(0, Math.min(100, (finalScrollPx / maxScroll) * 100));
+                updateScroll();
+            }
+        }
+
+        function triggerNote(note, el) {
+            if (lastPlayedNote === note) return;
+            lastPlayedNote = note;
+            const audio = new Audio(`sounds/${getNoteFile(note)}.mp3`);
+            audio.volume = globalVolume;
+            audio.play().catch(()=>{});
+            recordedSession.push({note, time: Date.now()});
+            if (gameActive) {
+                if (note === currentSong[noteIndex]) {
+                    score += 10; el.classList.add('correct'); noteIndex++;
+                    updateFlow();
+                } else {
+                    score = Math.max(0, score - 5); el.classList.add('wrong');
+                }
+                document.getElementById('score-display').innerText = "PUAN: " + score;
+            }
+            el.classList.add('active');
+            setTimeout(() => el.classList.remove('active', 'correct', 'wrong'), 250);
+        }
+
+        function updateFlow() {
+            currentSong.forEach((_, i) => {
+                const el = document.getElementById(`flow-note-${i}`);
+                if (!el) return;
+                el.className = 'flow-note';
+                if (i < noteIndex) el.classList.add('passed');
+                if (i === noteIndex) {
+                    el.classList.add('active');
+                    el.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+                }
+            });
+            if (noteIndex >= currentSong.length) {
+                gameActive = false;
+                flowArea.innerHTML = '<div style="width:100%; text-align:center; color:#10b981; font-weight:900;">TAMAMLANDI! 🎹</div>';
+            }
+        }
+
+        playRecordBtn.onclick = () => isPlayingRecord ? stopPlayback() : startPlayback();
+        function startPlayback() {
+            if (recordedSession.length === 0) return;
+            isPlayingRecord = true;
+            playRecordBtn.innerText = "■ DURDUR";
+            playRecordBtn.classList.add('playing');
+            const startTime = recordedSession[0].time;
+            recordedSession.forEach((n, index) => {
+                const timer = setTimeout(() => {
+                    const audio = new Audio(`sounds/${getNoteFile(n.note)}.mp3`);
+                    audio.volume = globalVolume;
+                    audio.play().catch(()=>{});
+                    const keyEl = document.querySelector(`[data-note="${n.note}"]`);
+                    if(keyEl) { keyEl.classList.add('active'); setTimeout(() => keyEl.classList.remove('active'), 200); }
+                    if (index === recordedSession.length - 1) setTimeout(stopPlayback, 500);
+                }, n.time - startTime);
+                activeTimers.push(timer);
+            });
+        }
+        function stopPlayback() {
+            activeTimers.forEach(t => clearTimeout(t));
+            activeTimers = [];
+            isPlayingRecord = false;
+            playRecordBtn.innerText = "▶ OYNAT";
+            playRecordBtn.classList.remove('playing');
+        }
+
+        // --- Easter Egg Sıkı Takip Sistemi (10 Tık) ---
+        document.getElementById('settings-btn').onclick = (e) => {
+            e.stopPropagation(); 
+            settingsClickCount++;
+            
+            if (settingsClickCount === 10) {
+                document.getElementById('easter-egg-modal').classList.add('show');
+                settingsClickCount = 0;
+            }
+            
+            const p = document.getElementById('settings-panel');
+            p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+        };
+
+        function resetEasterEggGlobal() {
+            settingsClickCount = 0; 
+            document.getElementById('settings-panel').style.display = 'none';
+        }
+
+        function closeEasterEgg() {
+            document.getElementById('easter-egg-modal').classList.remove('show');
+        }
+
+        document.getElementById('song-selector').onchange = (e) => {
+            if (e.target.value) {
+                currentSong = songs[e.target.value];
+                noteIndex = 0; score = 0; gameActive = false;
+                recordedSession = [];
+                stopPlayback();
+                flowArea.innerHTML = '';
+                currentSong.forEach((n, i) => {
+                    const d = document.createElement('div');
+                    d.className = `flow-note`; d.id = `flow-note-${i}`;
+                    d.innerText = formatNoteDisplay(n); flowArea.appendChild(d);
+                });
+                updateFlow();
+                setTimeout(() => focusOptimalRange(currentSong), 150); 
+                document.getElementById('start-game-btn').style.display = 'inline-block';
+            }
+        };
+
+        document.getElementById('theme-selector').onchange = (e) => document.documentElement.setAttribute('data-theme', e.target.value);
+        document.getElementById('volume-control').oninput = (e) => globalVolume = e.target.value;
+        document.getElementById('start-game-btn').onclick = function() { gameActive = true; this.style.display = 'none'; updateFlow(); };
+        
+        setTimeout(updateScroll, 100);
+    </script>
+</body>
+</html>
