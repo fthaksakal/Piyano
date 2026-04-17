@@ -52,7 +52,6 @@
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         
-        /* Ekranı tam kapla ve dikey bounce'ı engelle */
         html, body {
             font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center;
             width: 100%; height: 100%; margin: 0; padding: 0;
@@ -60,85 +59,67 @@
             overflow: hidden; touch-action: none; user-select: none; position: fixed;
         }
 
-        /* --- V37: FULL-SCREEN-ANCHOR (Tam Yaslama ve Ortalam) --- */
+        /* --- V38: OPTIMIZED LAYOUT (Tam Ekran ve Dikey Dengesi) --- */
         #game-container {
-            position: absolute; /* absolute ile ekrana çivile */
-            top: 50%; left: 50%; /* Tam ortaya */
-            transform: translate(-50%, -50%); /* Ortayı baz al */
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             background: var(--glass-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
-            padding: 20px 30px; /* Paddingleri dikeyde biraz kıstık */
-            border-radius: 35px; border: 1px solid var(--panel-border);
+            padding: 12px 20px; border-radius: 35px; border: 1px solid var(--panel-border);
             box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.25);
-            
-            /* Mobilde ekranı tam sarması için esnek yükseklik */
             width: 96%; max-width: 950px;
-            height: auto; 
-            max-height: calc(100vh - 40px); /* Üst/Alt güvenlik payı */
-            
-            display: flex; flex-direction: column; /* İçerikleri dikey diz */
-            justify-content: flex-start; /* Üstten başla */
-            overflow: hidden; /* Dışarı taşmayı engelle */
+            height: 94%; max-height: 420px; /* Dikeyde taşmayı önleyen sınır */
+            display: flex; flex-direction: column; overflow: hidden;
         }
 
-        #top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 0 10px; }
+        #top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 10px; flex-shrink: 0; }
 
         #song-selector {
             background: var(--input-bg); border: 1px solid var(--panel-border); color: var(--text-color);
-            padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 0.8rem; outline: none;
+            padding: 8px 12px; border-radius: 14px; font-weight: 700; font-size: 0.75rem; outline: none;
         }
 
-        /* Akış alanı yüksekliğini mobilde dikey alan için optimize ettik */
         #note-flow-area {
-            width: 100%; height: 75px; background: rgba(0, 0, 0, 0.04); border-radius: 22px; 
-            margin-bottom: 20px; display: flex; align-items: center; padding: 0 25px; gap: 12px; overflow-x: hidden;
-            border: 1px solid var(--panel-border); scroll-behavior: smooth;
-            flex-shrink: 0; /* Küçülmesine izin verme */
+            width: 100%; height: 65px; background: rgba(0, 0, 0, 0.04); border-radius: 18px; 
+            margin-bottom: 6px; display: flex; align-items: center; padding: 0 20px; gap: 10px; overflow-x: hidden;
+            border: 1px solid var(--panel-border); scroll-behavior: smooth; flex-shrink: 0;
         }
 
         .flow-note {
-            min-width: 75px; height: 45px; background: rgba(255, 255, 255, 0.4);
-            border-radius: 12px; display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 0.95rem; color: var(--text-color); opacity: 1; 
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); flex-shrink: 0;
+            min-width: 65px; height: 40px; background: rgba(255, 255, 255, 0.4);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 0.85rem; color: var(--text-color); flex-shrink: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .flow-note.active { opacity: 1; transform: scale(1.15); background: var(--accent-color); color: white; box-shadow: 0 10px 20px -5px var(--accent-color); z-index: 2; }
-        .flow-note.passed { opacity: 0.15; transform: scale(0.9); filter: grayscale(1); }
+        .flow-note.active { transform: scale(1.1); background: var(--accent-color); color: white; box-shadow: 0 8px 15px -5px var(--accent-color); z-index: 2; }
+        .flow-note.passed { opacity: 0.15; transform: scale(0.9); }
 
-        /* Kaydırıcı mobilde dikeyde daha az yer kaplasın */
-        #scroll-control-container { margin: 5px 0 15px 0; text-align: center; flex-shrink: 0; }
-        #octave-slider { -webkit-appearance: none; width: 65%; height: 8px; background: var(--panel-border); border-radius: 10px; outline: none; cursor: pointer; }
-        #octave-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 60px; height: 16px; background: var(--accent-color); border-radius: 20px; }
+        /* --- Slider: İnce ve Az Yer Kaplayan Form --- */
+        #scroll-control-container { margin: 2px 0 6px 0; text-align: center; flex-shrink: 0; height: 18px; display: flex; align-items: center; justify-content: center; }
+        #octave-slider { -webkit-appearance: none; width: 60%; height: 6px; background: var(--panel-border); border-radius: 10px; outline: none; }
+        #octave-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 50px; height: 14px; background: var(--accent-color); border-radius: 20px; }
 
         #piano-viewport { 
             width: 100%; overflow: hidden; border-radius: 18px; position: relative;
-            max-width: 864px; margin: 0 auto;
-            flex-grow: 1; /* Kalan dikey boşluğu kapla */
-            display: flex; align-items: stretch; /* Piyanonun uzamasını sağla */
+            flex-grow: 1; display: flex; align-items: stretch;
         }
         
-        /* Piyano sarıcısının yüksekliğini mobilde dikey alan için esnettik */
         #piano-wrapper { 
             display: flex; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
-            width: fit-content; padding: 10px 0 20px 0; 
-            height: 100%; /* Viewport'u tam doldur */
+            width: fit-content; padding: 0 0 10px 0; height: 100%;
         }
 
-        /* Beyaz tuşların yüksekliğini dikey ekran alanına göre optimize ettik (max-height) */
+        /* Beyaz Tuşlar: Dikey Boşluğu Tamamen Doldur */
         .key {
-            width: 72px; 
-            /* height: 210px; -- Sabit yükseklik mobilde dikeyde taştırıyor, esnek yapmalıyız */
-            height: auto; max-height: 190px; /* Mobilde dikey sınırı koru */
-            aspect-ratio: 72 / 210; /* Oranını korumasını zorla */
-            
+            width: 72px; height: 100%;
             background: #fff; border: 1px solid rgba(0,0,0,0.05);
             border-radius: 0 0 15px 15px; display: flex; align-items: flex-end; justify-content: center;
             cursor: pointer; position: relative; box-shadow: var(--key-shadow); flex-shrink: 0;
         }
         
-        .key span { margin-bottom: 20px; color: #94a3b8; font-size: 0.8rem; font-weight: 900; opacity: 0.8; text-align: center; }
+        .key span { margin-bottom: 12px; color: #94a3b8; font-size: 0.75rem; font-weight: 900; opacity: 0.8; }
+        
+        /* Siyah Tuşlar: Yükseklik Orantılı */
         .key.black {
-            width: 44px; height: 130px; /* Siyah tuş yüksekliğini koru, oranla küçülecek */
-            aspect-ratio: 44 / 130;
+            width: 44px; height: 62%;
             background: #1e293b; margin-left: -22px; margin-right: -22px;
             z-index: 2; border: none; box-shadow: 0 6px 0 #000;
         }
@@ -146,35 +127,34 @@
         .key.correct { background: #10b981 !important; border-color: #10b981; }
         .key.wrong { background: #ef4444 !important; border-color: #ef4444; }
 
-        .btn-group { display: flex; gap: 10px; align-items: center; }
-        #start-game-btn { background: var(--accent-color); color: white; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
-        #play-record-btn { background: rgba(0,0,0,0.05); color: var(--text-color); border: 1px solid var(--panel-border); padding: 10px 16px; border-radius: 12px; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
+        .btn-group { display: flex; gap: 8px; align-items: center; }
+        #start-game-btn { background: var(--accent-color); color: white; border: none; padding: 8px 15px; border-radius: 10px; font-weight: 800; font-size: 0.7rem; cursor: pointer; }
+        #play-record-btn { background: rgba(0,0,0,0.05); color: var(--text-color); border: 1px solid var(--panel-border); padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.7rem; cursor: pointer; }
         #play-record-btn.playing { background: #ef4444; color: white; }
 
-        #settings-panel { position: absolute; top: 90px; right: 30px; background: var(--glass-bg); backdrop-filter: blur(35px); padding: 25px; border-radius: 22px; display: none; flex-direction: column; gap: 15px; z-index: 100; border: 1px solid var(--panel-border); min-width: 200px; }
-        .developer-tag { margin-top: 10px; font-size: 0.75rem; font-weight: 700; font-style: italic; opacity: 0.8; border-top: 1px solid var(--panel-border); padding-top: 15px; text-align: center; color: var(--accent-color); font-family: 'Georgia', serif; }
+        #settings-panel { position: absolute; top: 55px; right: 20px; background: var(--glass-bg); backdrop-filter: blur(35px); padding: 20px; border-radius: 22px; display: none; flex-direction: column; gap: 12px; z-index: 100; border: 1px solid var(--panel-border); min-width: 180px; }
+        .developer-tag { margin-top: 5px; font-size: 0.7rem; font-weight: 700; font-style: italic; opacity: 0.8; border-top: 1px solid var(--panel-border); padding-top: 10px; text-align: center; color: var(--accent-color); font-family: 'Georgia', serif; }
 
-        /* Easter Egg Modal */
         #easter-egg-modal {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px);
             display: none; justify-content: center; align-items: center; z-index: 1000;
         }
         .modal-content {
-            background: var(--glass-bg); padding: 40px; border-radius: 30px;
+            background: var(--glass-bg); padding: 30px; border-radius: 30px;
             border: 2px solid var(--accent-color); text-align: center;
             box-shadow: 0 20px 50px rgba(0,0,0,0.3); transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
         #easter-egg-modal.show { display: flex; }
         #easter-egg-modal.show .modal-content { transform: scale(1); }
-        .modal-text { font-size: 1.4rem; font-weight: 900; color: var(--text-color); line-height: 1.5; }
+        .modal-text { font-size: 1.2rem; font-weight: 900; color: var(--text-color); line-height: 1.5; }
     </style>
 </head>
 <body onclick="resetEasterEggGlobal()">
 
     <div id="game-container" onclick="resetEasterEggGlobal()">
         <div id="top-bar">
-            <div id="score-display" style="font-weight: 900; opacity: 0.6;">PUAN: 0</div>
+            <div id="score-display" style="font-weight: 900; opacity: 0.6; font-size: 0.8rem;">PUAN: 0</div>
             <select id="song-selector">
                 <option value="">-- ŞARKI SEÇ --</option>
                 <option value="fikrimin_ince_gulu">Fikrimin İnce Gülü</option>
@@ -184,14 +164,14 @@
             <div class="btn-group">
                 <button id="start-game-btn" style="display:none;">Çalmaya Başla</button>
                 <button id="play-record-btn">▶ OYNAT</button>
-                <span id="settings-btn" style="cursor:pointer; font-size: 1.5rem; opacity: 0.7;">⚙️</span>
+                <span id="settings-btn" style="cursor:pointer; font-size: 1.2rem; opacity: 0.7;">⚙️</span>
             </div>
         </div>
 
         <div id="settings-panel" onclick="event.stopPropagation()">
-            <label style="font-size:0.7rem; font-weight:900; opacity:0.5; text-transform:uppercase;">Ses Seviyesi</label>
+            <label style="font-size:0.6rem; font-weight:900; opacity:0.5; text-transform:uppercase;">Ses Seviyesi</label>
             <input type="range" id="volume-control" min="0" max="1" step="0.1" value="0.5" style="accent-color: var(--accent-color);">
-            <label style="font-size:0.7rem; font-weight:900; opacity:0.5; text-transform:uppercase;">Tema</label>
+            <label style="font-size:0.6rem; font-weight:900; opacity:0.5; text-transform:uppercase;">Tema</label>
             <select id="theme-selector" style="background: var(--input-bg); border: 1px solid var(--panel-border); color: var(--text-color); padding: 5px; border-radius: 8px;">
                 <option value="default">Aydınlık</option>
                 <option value="dark">Midnight Blue</option>
@@ -202,7 +182,7 @@
         </div>
 
         <div id="note-flow-area">
-            <div id="placeholder-text" style="width:100%; text-align:center; opacity:0.3; font-weight:900;">BİR ŞARKI SEÇİN</div>
+            <div id="placeholder-text" style="width:100%; text-align:center; opacity:0.3; font-weight:900; font-size: 0.7rem;">BİR ŞARKI SEÇİN</div>
         </div>
 
         <div id="scroll-control-container">
@@ -278,11 +258,8 @@
         }
         slider.addEventListener('input', updateScroll);
         
-        // V36: PIXEL-PERFECT ANCHOR (Yatay modda dom tam oturunca çalışmalı)
         function focusOptimalRange(song) {
             if (!song || song.length === 0) return;
-            
-            // Yatay modda DOM'un yerleşmesini bekle (150ms sonra)
             setTimeout(() => {
                 const usedIndices = song.map(n => notes36.indexOf(n)).filter(idx => idx !== -1);
                 if (usedIndices.length > 0) {
@@ -290,18 +267,13 @@
                     const maxIdx = Math.max(...usedIndices);
                     const targetKey = wrapper.children[minIdx];
                     if (!targetKey) return;
-
                     const viewportWidth = viewport.offsetWidth;
                     const wrapperWidth = wrapper.offsetWidth;
-                    
-                    if (wrapperWidth <= viewportWidth) return; // Kaydırma gerekmiyorsa çık
-
+                    if (wrapperWidth <= viewportWidth) return;
                     const maxScroll = wrapperWidth - viewportWidth;
                     let targetLeftPx = targetKey.offsetLeft;
-
                     const lastKey = wrapper.children[maxIdx];
                     const songRangePx = (lastKey.offsetLeft + lastKey.offsetWidth) - targetLeftPx;
-
                     let finalScrollPx = (songRangePx <= viewportWidth) ? targetLeftPx : targetLeftPx + (songRangePx / 2) - (viewportWidth / 2);
                     slider.value = Math.max(0, Math.min(100, (finalScrollPx / maxScroll) * 100));
                     updateScroll();
@@ -342,7 +314,7 @@
             });
             if (noteIndex >= currentSong.length) {
                 gameActive = false;
-                flowArea.innerHTML = '<div style="width:100%; text-align:center; color:#10b981; font-weight:900;">TAMAMLANDI! 🎹</div>';
+                flowArea.innerHTML = '<div style="width:100%; text-align:center; color:#10b981; font-weight:900; font-size:0.75rem;">TAMAMLANDI! 🎹</div>';
             }
         }
 
@@ -373,16 +345,14 @@
             playRecordBtn.classList.remove('playing');
         }
 
-        // --- Easter Egg Sıkı Takip Sistemi (10 Tık) ---
+        // --- Ayarlar Butonuna 10 Tık Mekanizması ---
         document.getElementById('settings-btn').onclick = (e) => {
             e.stopPropagation(); 
             settingsClickCount++;
-            
             if (settingsClickCount === 10) {
                 document.getElementById('easter-egg-modal').classList.add('show');
                 settingsClickCount = 0;
             }
-            
             const p = document.getElementById('settings-panel');
             p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
         };
@@ -409,10 +379,7 @@
                     d.innerText = formatNoteDisplay(n); flowArea.appendChild(d);
                 });
                 updateFlow();
-                
-                // V36: Yatay modda DOM'un yerleşmesini bekleyip milimetrik odakla
                 focusOptimalRange(currentSong); 
-                
                 document.getElementById('start-game-btn').style.display = 'inline-block';
             }
         };
@@ -421,13 +388,9 @@
         document.getElementById('volume-control').oninput = (e) => globalVolume = e.target.value;
         document.getElementById('start-game-btn').onclick = function() { gameActive = true; this.style.display = 'none'; updateFlow(); };
         
-        // Yatay çevrilince kaydırma çubuğunu ve dom'u güncelle
         window.addEventListener('resize', () => {
             updateScroll();
-            // Eğer bir şarkı seçiliyse yatayda tekrar odakla
-            if (currentSong.length > 0) {
-                focusOptimalRange(currentSong);
-            }
+            if (currentSong.length > 0) focusOptimalRange(currentSong);
         });
 
         setTimeout(updateScroll, 100);
