@@ -155,6 +155,7 @@
                 <option value="fikrimin_ince_gulu">Fikrimin İnce Gülü</option>
                 <option value="aski_memnu">Aşk-ı Memnu</option>
                 <option value="yasasin_okulumuz">Yaşasın Okulumuz</option>
+                <option value="harry_potter">Harry Potter</option>
             </select>
             <div class="btn-group">
                 <button id="start-game-btn" style="display:none;">Çalmaya Başla</button>
@@ -252,7 +253,8 @@
         const songs = {
             fikrimin_ince_gulu: ["re", "mi", "fa", "mi", "re", "mi", "fa", "mi", "mi", "re", "do", "si0", "la0", "sol0", "la0", "si0", "sol0", "la0", "sol0", "fa0", "fa0", "mi0", "mi0", "re", "mi", "mi", "mi", "re", "mi", "fa", "mi", "re", "mi", "fa", "fa", "mi", "re", "re", "do", "do", "si0", "do", "si0", "do", "do", "si0", "la0", "la0", "sol0", "la0", "si0", "la0", "sol0", "fa0", "mi0", "re0", "fa", "fa", "fa", "mi", "re", "sol", "fa", "fa", "mi", "mi"],
             aski_memnu: ["la", "mi2", "re2", "mi2", "re2", "mi2", "re2", "do2", "si", "do2", "re2", "la", "mi2", "sol2", "re2", "mi2", "re2", "mi2", "re2", "do2", "si", "do2", "re2", "do2", "re2", "do2", "si", "la", "si", "do2", "si", "la", "sol", "la", "si", "la", "sol", "fa"],
-            yasasin_okulumuz: ["do", "do", "sol", "sol", "la", "la", "sol", "fa", "fa", "mi", "mi", "re", "re", "do"]
+            yasasin_okulumuz: ["do", "do", "sol", "sol", "la", "la", "sol", "fa", "fa", "mi", "mi", "re", "re", "do"],
+            harry_potter: ["si0", "mi", "sol", "fa_diyez", "mi", "si", "la", "fa_diyez", "mi", "sol", "fa_diyez", "re_diyez", "fa0", "si0", "si0", "mi", "sol", "fa_diyez", "mi", "si", "re2", "do2_diyez", "do2", "sol_diyez", "do2", "si", "la_diyez", "si", "sol", "mi", "sol", "si", "sol", "si", "sol", "do2", "si", "do2", "si", "sol", "fa_diyez", "la_diyez", "si", "sol", "fa_diyez", "la_diyez", "si", "la_diyez", "si", "mi2", "si", "sol", "si", "sol", "si", "sol", "re2", "do2_diyez", "re2", "do2_diyez", "do2", "sol_diyez", "do2", "sol_diyez", "si", "la_diyez", "si", "sol", "mi", "sol", "si", "mi2"]
         };
 
         let currentSong = [], noteIndex = 0, score = 0, globalVolume = 0.5, gameActive = false;
