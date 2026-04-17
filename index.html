@@ -6,7 +6,6 @@
     <title>Piyano</title>
     
     <link rel="manifest" href="manifest.json">
-
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Piyano">
@@ -59,14 +58,13 @@
             overflow: hidden; touch-action: none; user-select: none; position: fixed;
         }
 
-        /* --- V38: OPTIMIZED LAYOUT (Tam Ekran ve Dikey Dengesi) --- */
         #game-container {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             background: var(--glass-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
             padding: 12px 20px; border-radius: 35px; border: 1px solid var(--panel-border);
             box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.25);
             width: 96%; max-width: 950px;
-            height: 94%; max-height: 420px; /* Dikeyde taşmayı önleyen sınır */
+            height: 94%; max-height: 420px;
             display: flex; flex-direction: column; overflow: hidden;
         }
 
@@ -92,7 +90,6 @@
         .flow-note.active { transform: scale(1.1); background: var(--accent-color); color: white; box-shadow: 0 8px 15px -5px var(--accent-color); z-index: 2; }
         .flow-note.passed { opacity: 0.15; transform: scale(0.9); }
 
-        /* --- Slider: İnce ve Az Yer Kaplayan Form --- */
         #scroll-control-container { margin: 2px 0 6px 0; text-align: center; flex-shrink: 0; height: 18px; display: flex; align-items: center; justify-content: center; }
         #octave-slider { -webkit-appearance: none; width: 60%; height: 6px; background: var(--panel-border); border-radius: 10px; outline: none; }
         #octave-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 50px; height: 14px; background: var(--accent-color); border-radius: 20px; }
@@ -107,7 +104,6 @@
             width: fit-content; padding: 0 0 10px 0; height: 100%;
         }
 
-        /* Beyaz Tuşlar: Dikey Boşluğu Tamamen Doldur */
         .key {
             width: 72px; height: 100%;
             background: #fff; border: 1px solid rgba(0,0,0,0.05);
@@ -117,7 +113,6 @@
         
         .key span { margin-bottom: 12px; color: #94a3b8; font-size: 0.75rem; font-weight: 900; opacity: 0.8; }
         
-        /* Siyah Tuşlar: Yükseklik Orantılı */
         .key.black {
             width: 44px; height: 62%;
             background: #1e293b; margin-left: -22px; margin-right: -22px;
@@ -150,7 +145,7 @@
         .modal-text { font-size: 1.2rem; font-weight: 900; color: var(--text-color); line-height: 1.5; }
     </style>
 </head>
-<body onclick="resetEasterEggGlobal()">
+<body onclick="initAudioContext(); resetEasterEggGlobal()">
 
     <div id="game-container" onclick="resetEasterEggGlobal()">
         <div id="top-bar">
@@ -182,7 +177,7 @@
         </div>
 
         <div id="note-flow-area">
-            <div id="placeholder-text" style="width:100%; text-align:center; opacity:0.3; font-weight:900; font-size: 0.7rem;">BİR ŞARKI SEÇİN</div>
+            <div id="placeholder-text" style="width:100%; text-align:center; opacity:0.3; font-weight:900; font-size: 0.7rem;">YÜKLENİYOR...</div>
         </div>
 
         <div id="scroll-control-container">
@@ -201,6 +196,45 @@
     </div>
 
     <script>
+        // --- V39: ZERO-LATENCY AUDIO ENGINE (Web Audio API) ---
+        let audioCtx;
+        const soundBuffers = {};
+
+        // Sesi belleğe yükle
+        async function loadSound(noteName) {
+            const index = notes36.indexOf(noteName) + 28;
+            const response = await fetch(`sounds/${index}.mp3`);
+            const arrayBuffer = await response.arrayBuffer();
+            soundBuffers[noteName] = await audioCtx.decodeAudioData(arrayBuffer);
+        }
+
+        // Kullanıcı ekrana dokunduğunda AudioContext'i başlat (Safari zorunluluğu)
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                // Tüm sesleri yükle (ilk açılışta yapılır)
+                const promises = notes36.map(note => loadSound(note));
+                Promise.all(promises).then(() => {
+                    document.getElementById('placeholder-text').innerText = "BİR ŞARKI SEÇİN";
+                });
+            } else if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playBuffer(noteName) {
+            if (!audioCtx || !soundBuffers[noteName]) return;
+            const source = audioCtx.createBufferSource();
+            source.buffer = soundBuffers[noteName];
+            
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.value = globalVolume;
+            
+            source.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            source.start(0);
+        }
+
         const notes36 = [
             "do0", "do0_diyez", "re0", "re0_diyez", "mi0", "fa0", "fa0_diyez", "sol0", "sol0_diyez", "la0", "la0_diyez", "si0",
             "do", "do_diyez", "re", "re_diyez", "mi", "fa", "fa_diyez", "sol", "sol_diyez", "la", "la_diyez", "si",
@@ -215,11 +249,6 @@
             return name;
         }
 
-        function getNoteFile(noteName) {
-            const index = notes36.indexOf(noteName);
-            return (index !== -1) ? (index + 28) : 28;
-        }
-
         const songs = {
             fikrimin_ince_gulu: ["re", "mi", "fa", "mi", "re", "mi", "fa", "mi", "mi", "re", "do", "si0", "la0", "sol0", "la0", "si0", "sol0", "la0", "sol0", "fa0", "fa0", "mi0", "mi0", "re", "mi", "mi", "mi", "re", "mi", "fa", "mi", "re", "mi", "fa", "fa", "mi", "re", "re", "do", "do", "si0", "do", "si0", "do", "do", "si0", "la0", "la0", "sol0", "la0", "si0", "la0", "sol0", "fa0", "mi0", "re0", "fa", "fa", "fa", "mi", "re", "sol", "fa", "fa", "mi", "mi"],
             aski_memnu: ["la", "mi2", "re2", "mi2", "re2", "mi2", "re2", "do2", "si", "do2", "re2", "la", "mi2", "sol2", "re2", "mi2", "re2", "mi2", "re2", "do2", "si", "do2", "re2", "do2", "re2", "do2", "si", "la", "si", "do2", "si", "la", "sol", "la", "si", "la", "sol", "fa"],
@@ -228,8 +257,7 @@
 
         let currentSong = [], noteIndex = 0, score = 0, globalVolume = 0.5, gameActive = false;
         let recordedSession = [], activeTimers = [], isPlayingRecord = false;
-        let isMouseDown = false, lastPlayedNote = null;
-        let settingsClickCount = 0;
+        let isMouseDown = false, lastPlayedNote = null, settingsClickCount = 0;
 
         const wrapper = document.getElementById('piano-wrapper');
         const viewport = document.getElementById('piano-viewport');
@@ -244,7 +272,11 @@
             div.dataset.note = note;
             div.innerHTML = `<span>${formatNoteDisplay(note)}</span>`;
             wrapper.appendChild(div);
-            div.addEventListener('pointerdown', (e) => { e.preventDefault(); isMouseDown = true; lastPlayedNote = null; triggerNote(note, div); });
+            div.addEventListener('pointerdown', (e) => { 
+                e.preventDefault(); 
+                initAudioContext(); // İlk tıkta motoru ateşle
+                isMouseDown = true; lastPlayedNote = null; triggerNote(note, div); 
+            });
             div.addEventListener('pointerenter', () => { if(isMouseDown) triggerNote(note, div); });
         });
 
@@ -284,9 +316,10 @@
         function triggerNote(note, el) {
             if (lastPlayedNote === note) return;
             lastPlayedNote = note;
-            const audio = new Audio(`sounds/${getNoteFile(note)}.mp3`);
-            audio.volume = globalVolume;
-            audio.play().catch(()=>{});
+            
+            // Web Audio API ile çal
+            playBuffer(note);
+
             recordedSession.push({note, time: Date.now()});
             if (gameActive) {
                 if (note === currentSong[noteIndex]) {
@@ -327,9 +360,7 @@
             const startTime = recordedSession[0].time;
             recordedSession.forEach((n, index) => {
                 const timer = setTimeout(() => {
-                    const audio = new Audio(`sounds/${getNoteFile(n.note)}.mp3`);
-                    audio.volume = globalVolume;
-                    audio.play().catch(()=>{});
+                    playBuffer(n.note);
                     const keyEl = document.querySelector(`[data-note="${n.note}"]`);
                     if(keyEl) { keyEl.classList.add('active'); setTimeout(() => keyEl.classList.remove('active'), 200); }
                     if (index === recordedSession.length - 1) setTimeout(stopPlayback, 500);
@@ -345,7 +376,6 @@
             playRecordBtn.classList.remove('playing');
         }
 
-        // --- Ayarlar Butonuna 10 Tık Mekanizması ---
         document.getElementById('settings-btn').onclick = (e) => {
             e.stopPropagation(); 
             settingsClickCount++;
